@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Efeito Ressonância</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0c0b09;
+      --cream: #e8deca;
+      --cream-dim: rgba(232, 222, 202, 0.55);
+      --cream-faint: rgba(232, 222, 202, 0.3);
+      --orange: #c4612b;
+      --orange-hover: #d4723c;
+      --card-bg: rgba(255, 255, 255, 0.04);
+      --card-border: rgba(255, 255, 255, 0.07);
+      --envelope-base: #d9c78d;
+      --envelope-shadow: #b8a668;
+      --envelope-paper: #f2e9ce;
+      --profile-bg: #ede3cc;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--cream);
+      font-family: 'Inter', sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 200;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 44px;
+    }
+
+    .nav-dot {
+      width: 26px; height: 26px;
+      background: var(--orange);
+      border-radius: 50%;
+    }
+
+    .nav-btn {
+      color: var(--cream);
+      border: 1px solid var(--cream-faint);
+      padding: 8px 22px;
+      border-radius: 40px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .nav-btn:hover { background: rgba(232,222,202,0.1); border-color: var(--cream-dim); }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 24px 80px;
+      text-align: center;
+      gap: 0;
+    }
+
+    /* ── Envelope ── */
+    .envelope-wrap {
+      position: relative;
+      margin-bottom: 56px;
+      filter: drop-shadow(0 24px 60px rgba(0,0,0,0.75));
+    }
+
+    .envelope {
+      position: relative;
+      width: 340px;
+    }
+
+    /* back flap (triangle pointing UP — visible behind open flap) */
+    .env-back-flap {
+      width: 340px;
+      height: 160px;
+      position: relative;
+      overflow: hidden;
+    }
+    .env-back-flap::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 0; height: 0;
+      border-left: 170px solid transparent;
+      border-right: 170px solid transparent;
+      border-top: 150px solid #c6b472;
+    }
+
+    /* paper sticking out of envelope */
+    .env-paper {
+      position: absolute;
+      top: -70px;
+      left: 30px; right: 30px;
+      background: var(--envelope-paper);
+      border-radius: 3px 3px 0 0;
+      padding: 28px 22px 22px;
+      text-align: center;
+      z-index: 3;
+      box-shadow: 0 -6px 20px rgba(0,0,0,0.25);
+    }
+    .env-paper-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .env-paper-lines span {
+      display: block;
+      height: 1.5px;
+      background: rgba(100,80,30,0.18);
+      border-radius: 2px;
+    }
+    .env-paper-lines span:nth-child(1) { width: 40%; margin: 0 auto; }
+    .env-paper-lines span:nth-child(2) { width: 70%; margin: 0 auto; }
+
+    .env-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      font-weight: 600;
+      color: #2d2008;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+    .env-sub {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: #6b5228;
+      text-transform: lowercase;
+    }
+
+    /* envelope body */
+    .env-body {
+      position: relative;
+      background: var(--envelope-base);
+      height: 210px;
+      z-index: 2;
+      /* bottom V crease */
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+    }
+
+    /* open front flap — folded back, pointing down */
+    .env-front-flap {
+      position: absolute;
+      top: 0; left: 0;
+      width: 340px;
+      height: 150px;
+      background: linear-gradient(160deg, #d9c87e 0%, #c8b465 60%, #bba050 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      z-index: 4;
+      transform-origin: top center;
+      transform: rotateX(30deg);
+      /* simulate folded-back flap with perspective shadow */
+      box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+    }
+    .env-front-flap::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+
+    /* bottom left/right triangles of envelope */
+    .env-side-left,
+    .env-side-right {
+      position: absolute;
+      bottom: 0;
+      width: 0; height: 0;
+      z-index: 1;
+    }
+    .env-side-left {
+      left: 0;
+      border-bottom: 105px solid #cbb860;
+      border-right: 170px solid transparent;
+    }
+    .env-side-right {
+      right: 0;
+      border-bottom: 105px solid #c2b050;
+      border-left: 170px solid transparent;
+    }
+
+    /* ── Hero text ── */
+    .hero-tagline {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(30px, 5.5vw, 56px);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--cream);
+      max-width: 560px;
+      margin-bottom: 22px;
+    }
+
+    .hero-desc {
+      font-size: 13px;
+      color: var(--cream-dim);
+      max-width: 420px;
+      line-height: 1.85;
+    }
+
+    /* ─── ABOUT + CONTENT ─── */
+    .info-section {
+      padding: 0 40px 100px;
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .about-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 32px 28px;
+    }
+
+    .label-tag {
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(232,222,202,0.4);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .about-box p {
+      font-size: 12.5px;
+      color: rgba(232,222,202,0.62);
+      line-height: 1.85;
+      margin-bottom: 28px;
+    }
+    .about-box p:last-child { margin-bottom: 0; }
+
+    /* right column */
+    .content-col .label-tag { margin-bottom: 4px; }
+
+    .content-headline {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 3.5vw, 40px);
+      font-weight: 500;
+      line-height: 1.2;
+      margin-bottom: 28px;
+      color: var(--cream);
+    }
+
+    .content-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .content-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 20px 18px;
+    }
+    .content-card .num {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: rgba(232,222,202,0.3);
+      margin-bottom: 10px;
+    }
+    .content-card .card-title {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--cream);
+      margin-bottom: 6px;
+    }
+    .content-card .card-desc {
+      font-size: 11.5px;
+      color: rgba(232,222,202,0.48);
+      line-height: 1.65;
+    }
+
+    /* ─── QUOTES ─── */
+    .quotes-section {
+      position: relative;
+      padding: 110px 40px 80px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .quotes-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 40%, rgba(90,55,10,0.72) 0%, rgba(15,10,4,0.95) 70%),
+        linear-gradient(180deg, #0c0b09 0%, #1c1408 40%, #100e06 100%);
+    }
+
+    .quotes-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .quote-block { margin-bottom: 64px; }
+    .quote-block:last-child { margin-bottom: 56px; }
+
+    .quote-text {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--cream);
+      line-height: 1.75;
+      margin-bottom: 18px;
+    }
+
+    .quote-attr {
+      font-size: 11px;
+      color: rgba(232,222,202,0.45);
+      letter-spacing: 0.03em;
+    }
+    .quote-attr a { color: var(--orange); text-decoration: none; }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--orange);
+      color: #fff;
+      padding: 14px 34px;
+      border-radius: 40px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      transition: background 0.25s, transform 0.2s;
+      position: relative;
+      z-index: 2;
+    }
+    .cta-btn:hover { background: var(--orange-hover); transform: translateY(-2px); }
+    .cta-btn .arrow { font-size: 14px; }
+
+    /* ─── POR QUEM ─── */
+    .por-quem {
+      padding: 110px 40px 100px;
+      text-align: center;
+    }
+
+    .fluxo-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(64px, 13vw, 148px);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--cream);
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+      margin-bottom: 36px;
+    }
+
+    .por-quem-desc {
+      font-size: 13px;
+      color: var(--cream-dim);
+      max-width: 480px;
+      margin: 0 auto 40px;
+      line-height: 1.9;
+    }
+
+    .insta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--cream);
+      border: 1px solid rgba(232,222,202,0.28);
+      padding: 10px 26px;
+      border-radius: 40px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .insta-btn:hover { background: rgba(232,222,202,0.07); border-color: var(--cream-dim); }
+    .insta-icon {
+      width: 16px; height: 16px;
+      border: 1.5px solid currentColor;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .insta-icon::before {
+      content: '';
+      width: 5px; height: 5px;
+      border: 1.2px solid currentColor;
+      border-radius: 50%;
+    }
+    .insta-icon::after {
+      content: '';
+      position: absolute;
+      top: 2px; right: 2px;
+      width: 2.5px; height: 2.5px;
+      background: currentColor;
+      border-radius: 50%;
+    }
+
+    /* ─── SPLIT ─── */
+    .split-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 520px;
+    }
+
+    .split-photo {
+      background:
+        linear-gradient(180deg, rgba(30,22,10,0.15) 0%, rgba(10,8,4,0.4) 100%),
+        linear-gradient(135deg, #3a3020 0%, #5a4a28 25%, #8a7040 45%, #c0a060 60%, #a08040 75%, #503820 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+    }
+
+    /* Silhouette-style figure in the photo */
+    .photo-figure {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80px;
+      height: 280px;
+      background: rgba(20,14,6,0.7);
+      clip-path: polygon(35% 0%, 65% 0%, 72% 18%, 68% 32%, 75% 55%, 85% 100%, 15% 100%, 25% 55%, 32% 32%, 28% 18%);
+    }
+
+    .split-profile {
+      background: var(--profile-bg);
+      padding: 64px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .profile-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 36px;
+      font-weight: 600;
+      color: #1e1508;
+      margin-bottom: 4px;
+      line-height: 1.1;
+    }
+
+    .profile-handle {
+      font-size: 12px;
+      color: #7a6840;
+      letter-spacing: 0.04em;
+      margin-bottom: 28px;
+    }
+
+    .profile-bio {
+      font-size: 13px;
+      color: #4a3820;
+      line-height: 1.9;
+    }
+
+    .profile-bio p { margin-bottom: 14px; }
+    .profile-bio p:last-child { margin-bottom: 0; }
+
+    /* ─── BENEFITS ─── */
+    .benefits-section {
+      padding: 100px 40px;
+      max-width: 780px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .benefits-intro {
+      font-size: 13px;
+      color: var(--cream-dim);
+      margin-bottom: 10px;
+      letter-spacing: 0.03em;
+    }
+
+    .benefits-sub {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 500;
+      color: var(--cream);
+      margin-bottom: 40px;
+      font-style: italic;
+    }
+
+    .benefits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 60px;
+      text-align: left;
+    }
+
+    .benefit-item {
+      background: rgba(255,255,255,0.045);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 22px 26px;
+    }
+
+    .benefit-item strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(232,222,202,0.82);
+      margin-bottom: 5px;
+    }
+
+    .benefit-item p {
+      font-size: 12.5px;
+      color: rgba(232,222,202,0.45);
+      line-height: 1.75;
+    }
+
+    .benefits-closing {
+      font-size: 13px;
+      color: var(--cream-dim);
+      line-height: 1.85;
+      margin-bottom: 20px;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .brand-signature {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(28px, 4.5vw, 52px);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--cream);
+      margin: 40px 0 80px;
+    }
+
+    /* ─── FINAL CTA ─── */
+    .final-cta {
+      padding: 60px 40px 120px;
+      text-align: center;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .final-small {
+      font-size: 12px;
+      color: rgba(232,222,202,0.4);
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+    }
+
+    .final-headline {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(36px, 7vw, 76px);
+      font-weight: 700;
+      color: var(--cream);
+      line-height: 1.1;
+      margin-bottom: 28px;
+    }
+
+    .final-desc {
+      font-size: 13px;
+      color: var(--cream-dim);
+      max-width: 380px;
+      margin: 0 auto 16px;
+      line-height: 1.85;
+    }
+
+    .final-price-label {
+      font-size: 12px;
+      color: rgba(232,222,202,0.38);
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .final-price {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      color: var(--cream);
+      margin-bottom: 36px;
+    }
+    .final-price sup {
+      font-size: 14px;
+      vertical-align: super;
+    }
+    .final-price .per-month {
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      color: var(--cream-dim);
+      font-weight: 300;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── NAV ── -->
+  <nav>
+    <div class="nav-dot"></div>
+    <a href="#assinar" class="nav-btn">quero assinar</a>
+  </nav>
+
+  <!-- ── HERO ── -->
+  <section class="hero">
+    <div class="envelope-wrap">
+      <div class="envelope">
+        <!-- paper sticking out -->
+        <div class="env-paper">
+          <div class="env-paper-lines">
+            <span></span>
+            <span></span>
+          </div>
+          <div class="env-title">Efeito Ressonância</div>
+          <div class="env-sub">uma carta semanal</div>
+        </div>
+
+        <!-- back flap (behind paper) -->
+        <div class="env-back-flap"></div>
+
+        <!-- envelope body with V crease at bottom -->
+        <div class="env-body"></div>
+
+        <!-- open front flap (folded back) -->
+        <div class="env-front-flap"></div>
+
+        <!-- bottom side triangles -->
+        <div class="env-side-left"></div>
+        <div class="env-side-right"></div>
+      </div>
+    </div>
+
+    <h1 class="hero-tagline">
+      para quem quer<br>viver uma vida<br>mais interessante
+    </h1>
+    <p class="hero-desc">
+      toda segunda-feira, para tocar em algo que já existe em você:
+      a partir de informação, curiosidade e inspiração.
+    </p>
+  </section>
+
+  <!-- ── ABOUT + CONTENT ── -->
+  <div class="info-section">
+    <!-- left: about -->
+    <div class="about-box">
+      <span class="label-tag">como?</span>
+      <p>
+        a newsletter é enviada no seu melhor email, semanalmente. o objetivo dela
+        é, de certa forma, te dar tempo para <strong style="color:var(--cream);font-weight:500;">processar</strong>.
+        para tocar em um tema, desacelerar e <em>atravessar suas memórias,
+        suas experiências, suas conversações.</em> até estar pronto para uma nova reflexão.
+      </p>
+
+      <span class="label-tag">por que no email?</span>
+      <p>
+        o email é diferente das redes sociais como principal canal de informação
+        e inspiração. quando estamos no email, presumimos que a atenção está mais
+        presente — não perdemos dados de ver uma informação e passamos nome
+        perdidos na timeline infinita e pronto de sequências de informação normal.
+        além disso, tem um design estético que te leva a um nível diferente das
+        redes sociais que têm o mesmo layout.
+      </p>
+    </div>
+
+    <!-- right: content breakdown -->
+    <div class="content-col">
+      <span class="label-tag">o que tem dentro?</span>
+      <h2 class="content-headline">cada parte tem uma função,</h2>
+
+      <div class="content-cards">
+        <div class="content-card">
+          <div class="num">01</div>
+          <div class="card-title">entrada</div>
+          <div class="card-desc">uma abertura sobre o tema central de fluxo</div>
+        </div>
+        <div class="content-card">
+          <div class="num">02</div>
+          <div class="card-title">campo</div>
+          <div class="card-desc">conversas inéditas e inspiradoras</div>
+        </div>
+        <div class="content-card">
+          <div class="num">03</div>
+          <div class="card-title">eco da semana</div>
+          <div class="card-desc">nossa interpretação do fluxo da semana</div>
+        </div>
+        <div class="content-card">
+          <div class="num">04</div>
+          <div class="card-title">sua frequência</div>
+          <div class="card-desc">uma mensagem para impulsionar</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── QUOTES ── -->
+  <section class="quotes-section">
+    <div class="quotes-bg"></div>
+    <div class="quotes-inner">
+      <div class="quote-block">
+        <p class="quote-text">
+          "Viver como artista é uma forma de estar no mundo.<br>
+          Uma forma de perceber. Uma prática de prestar atenção."
+        </p>
+        <p class="quote-attr">
+          <a href="#">Rick Rubin</a>, produtor musical, autor de The Creative Act
+        </p>
+      </div>
+
+      <div class="quote-block">
+        <p class="quote-text">
+          "O controle da consciência determina a qualidade de vida."
+        </p>
+        <p class="quote-attr">
+          <a href="#">Mihaly Csikszentmihalyi</a>, psicólogo criador do conceito de flow
+        </p>
+      </div>
+
+      <a href="#assinar" class="cta-btn">
+        quero assinar <span class="arrow">→</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ── POR QUEM ── -->
+  <section class="por-quem">
+    <span class="label-tag" style="display:block;margin-bottom:16px;">por quem?</span>
+    <div class="fluxo-name">fluxo32</div>
+    <p class="por-quem-desc">
+      o Fluxo32 é um espaço virtual que busca aflorar o espaço mais—
+      uma revista digital e instagram que conta com referências de letras
+      e imagens. resolve o autoconhecimento no espaço do flow.
+    </p>
+    <a href="https://instagram.com/_____fluxo32" class="insta-btn">
+      <span class="insta-icon"></span>
+      @_____fluxo32 no Instagram
+    </a>
+  </section>
+
+  <!-- ── SPLIT ── -->
+  <div class="split-section">
+    <div class="split-photo">
+      <div class="photo-figure"></div>
+    </div>
+    <div class="split-profile">
+      <div class="profile-name">Fernanda Nogg</div>
+      <div class="profile-handle">@fernnogg</div>
+      <div class="profile-bio">
+        <p>
+          criadora de conteúdo, criadora de ideias. apaixonada por projetos na
+          Fluxo32. curadora ativa de estética e experiências intencionais.
+          determinada para fazer uma cultura diferente de como e quando e por
+          que consumimos conteúdo.
+        </p>
+        <p>
+          acredita que a atenção é o recurso mais valioso do nosso tempo.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BENEFITS ── -->
+  <section class="benefits-section">
+    <p class="benefits-intro">se entrar em contato com o Efeito Ressonância...</p>
+    <h2 class="benefits-sub">o que muda em você:</h2>
+
+    <div class="benefits-list">
+      <div class="benefit-item">
+        <strong>seu repertório se expande e suas conversas também:</strong>
+        <p>
+          cada carta traz referências que você vai querer compartilhar — livros,
+          filmes, conceitos, pessoas. sua forma de ver e falar sobre o mundo
+          vai ficando mais rica semana a semana.
+        </p>
+      </div>
+      <div class="benefit-item">
+        <strong>inspiração que não depende do estar nas redes sociais:</strong>
+        <p>
+          sem algoritmo, sem scroll infinito. um momento de qualidade com algo
+          que foi curado com intenção — só para você, no seu tempo.
+        </p>
+      </div>
+      <div class="benefit-item">
+        <strong>um lugar pequeno, preenchendo os mesmos espaços que qualquer pessoa:</strong>
+        <p>
+          alguém processando as mesmas questões que você, encontrando beleza e
+          sentido no cotidiano. você não está sozinho nisso.
+        </p>
+      </div>
+      <div class="benefit-item">
+        <strong>conexão com alguém que você não conhece:</strong>
+        <p>
+          cada edição traz uma pergunta e um convite para ir um pouco mais longe
+          em sua própria vida.
+        </p>
+      </div>
+    </div>
+
+    <p class="benefits-closing">
+      um pequeno mas consistente contato semanal com o que existe de mais
+      vivo em você — curiosidade, atenção, presença.
+    </p>
+
+    <div class="brand-signature">Efeito Ressonância</div>
+  </section>
+
+  <!-- ── FINAL CTA ── -->
+  <section class="final-cta" id="assinar">
+    <p class="final-small">com uma carta por semana</p>
+    <h2 class="final-headline">
+      se ressoou,<br>você já sabe.
+    </h2>
+    <p class="final-desc">
+      um ritual de reflexão semanal. informação que respira.
+      inspiração que dura mais que um story.
+    </p>
+    <p class="final-price-label">assine por</p>
+    <div class="final-price">
+      <sup>R$</sup>19,90 <span class="per-month">/ mês</span>
+    </div>
+    <a href="#" class="cta-btn">
+      quero assinar <span class="arrow">→</span>
+    </a>
+  </section>
+
+</body>
+</html>
